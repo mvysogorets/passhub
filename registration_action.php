@@ -123,7 +123,8 @@ function registration_proxy($mng, $email) {
     }
 
     $h1 = "<h1>" . $_SERVER['SERVER_NAME'] . "</h1>";
-    $cta = "<p> Your 6-digit activation code is</p><p><b>". $result['code6'] . "</b></p>";
+    $cta = "<p> Your 6-digit activation code is</p><p><b>". $result['code6'] . "</b></p>"
+    . "<p>The code is valid for " . ceil(Puid::codeTTL() / 60) . " minutes.</p>";
 
     $body = $h1 . $cta 
     . "<p>If you didn’t request a verification code for the account linked to " . $email . ", you can ignore this email</p>"

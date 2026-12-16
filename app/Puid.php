@@ -23,6 +23,20 @@ class Puid
         $this->PUID = $PUID;
     }
 
+    // lifetime of a mailed verification code, seconds
+    public static function codeTTL() {
+        return defined('EMAIL_CODE_TTL') ? EMAIL_CODE_TTL : 10 * 60;
+    }
+
+    // how many times a mailed verification code may be entered
+    public static function codeMaxAttempts() {
+        return defined('EMAIL_CODE_MAX_ATTEMPTS') ? EMAIL_CODE_MAX_ATTEMPTS : 3;
+    }
+
+    private static function isCodeExpired($record) {
+        return time() - strtotime($record->created) > self::codeTTL();
+    }
+
     public function isValidated() {
         $cursor = $this->mng->reg_codes->find(['PUID' => $this->PUID, 'verified' => true]);
         $puids = $cursor->toArray();
@@ -101,16 +115,17 @@ class Puid
             'PUID' => $this->PUID, 
             'code' => $v, 
             'code6' => $code6, 
-            'verified' => false, 
-            'created' => Date('c'), 
+            'verified' => false,
+            'attempts' => 0,
+            'created' => Date('c'),
             'email' => $email];
 
-        if ($purpose == "change") {
-            $result = $this->mng->change_mail_codes->insertOne($code_array);
+        $collection = ($purpose == "change") ? $this->mng->change_mail_codes : $this->mng->reg_codes;
 
-        } else {
-            $result = $this->mng->reg_codes->insertOne($code_array);
-        }
+        // only the latest code stays valid, otherwise each new one would add its own attempts
+        $collection->deleteMany(['PUID' => $this->PUID, 'verified' => false]);
+
+        $result = $collection->insertOne($code_array);
         if ($result->getInsertedCount() != 1 ) {
             Utils::err("Error puid 106");
             return ["status" => "Internal Error 106"];
@@ -228,46 +243,71 @@ class Puid
     }
 
     public function processCode6($code6, $purpose = "registration") {
-        Utils::err("process_code6 " . $purpose . " " . $code6 . ' PUID ' . $this->PUID);
         if ($purpose == "change") {
             $collection = $this->mng->change_mail_codes;
         } else {
             $collection = $this->mng->reg_codes;
         }
-        $cursor = $collection->find(['PUID' => $this->PUID, 'code6' => $code6]);
-    
-        $codes = $cursor->toArray();
-        $num_codes = count($codes);
-        if ($num_codes == 0) {
-            Utils::err("Verification code " .$code6 . " not found");
-            return "Unknown or expired verification code: " . $code6;
+
+        // anything but a string would reach MongoDB as a query operator
+        if (!is_string($code6)) {
+            Utils::err("process_code6: malformed code, PUID " . $this->PUID);
+            return "Unknown or expired verification code";
         }
-        if ($num_codes == 1) {
-            if ($codes[0]->verified == false) {
-                $collection->updateOne(['PUID' => $this->PUID, 'code6' => $code6],
-                    ['$set' => ['verified' => true]]);
 
-                // PUID verified, delete all other codes
-                $collection->deleteMany(['PUID' => $this->PUID, 'verified' =>false]);
+        $record = $collection->findOne(
+            ['PUID' => $this->PUID, 'verified' => false],
+            ['sort' => ['_id' => -1]]
+        );
 
-                $result = $this->getUserByPuid();
+        if ($record === null) {
+            $used = $collection->findOne(['PUID' => $this->PUID, 'code6' => $code6, 'verified' => true]);
+            return $used ? "Verification code already used" : "Unknown or expired verification code";
+        }
 
-                if ($result['status'] != "not found") {
-                    $UserID = $result['UserID'];
-                    $user = new User($this->mng, $UserID);
-                    $user->setEmailAddress($codes[0]->email);
-                    if ($purpose == "registration") {
-                        Utils::err("user " . $UserID  . " registered mail " . $codes[0]->email);
-                    } else {
-                        Utils::err("user " . $UserID  . " changed mail to " . $codes[0]->email);
-                    }
-                }
-                return ['status' => "Ok", 'email' => $codes[0]->email];
+        if (self::isCodeExpired($record)) {
+            Utils::err("Verification code expired, PUID " . $this->PUID);
+            return "The verification code has expired. Please request a new one";
+        }
+
+        $max_attempts = self::codeMaxAttempts();
+        $too_many = "Too many attempts. Please request a new verification code";
+
+        // count the attempt before comparing, in one operation, so parallel requests cannot exceed the limit
+        $record = $collection->findOneAndUpdate(
+            ['_id' => $record->_id, 'verified' => false, 'attempts' => ['$not' => ['$gte' => $max_attempts]]],
+            ['$inc' => ['attempts' => 1]],
+            ['returnDocument' => \MongoDB\Operation\FindOneAndUpdate::RETURN_DOCUMENT_AFTER]
+        );
+
+        if ($record === null) {
+            return $too_many;
+        }
+
+        if (!hash_equals((string)$record->code6, $code6)) {
+            Utils::err("Wrong verification code, attempt " . $record->attempts . " PUID " . $this->PUID);
+            $left = $max_attempts - $record->attempts;
+            return $left > 0 ? "Unknown or expired verification code. Attempts left: " . $left : $too_many;
+        }
+
+        $collection->updateOne(['_id' => $record->_id], ['$set' => ['verified' => true]]);
+
+        // PUID verified, delete all other codes
+        $collection->deleteMany(['PUID' => $this->PUID, 'verified' =>false]);
+
+        $result = $this->getUserByPuid();
+
+        if ($result['status'] != "not found") {
+            $UserID = $result['UserID'];
+            $user = new User($this->mng, $UserID);
+            $user->setEmailAddress($record->email);
+            if ($purpose == "registration") {
+                Utils::err("user " . $UserID  . " registered mail " . $record->email);
+            } else {
+                Utils::err("user " . $UserID  . " changed mail to " . $record->email);
             }
-            return "Verification code already used";
         }
-        Utils::err("Internal error usr 312 count " . $num_puids);
-        return "Internal error usr 312"; //multiple code records;
+        return ['status' => "Ok", 'email' => $record->email];
     }
 
     static function processRegCode1($mng, $code, $purpose = "registration") {
@@ -277,6 +317,9 @@ class Puid
             $collection = $mng->change_mail_codes;
         } else {
             $collection = $mng->reg_codes;
+        }
+        if (!is_string($code)) {
+            return "Unknown or expired verification code";
         }
         $cursor = $collection->find(['code' => $code]);
     
@@ -289,6 +332,9 @@ class Puid
             if (true) {
     //        if ($PUID === $codes[0]->PUID) {
                 if ($codes[0]->verified == false) {
+                    if (self::isCodeExpired($codes[0])) {
+                        return "The verification code has expired. Please request a new one";
+                    }
                     $collection->updateOne(['code' => $code], ['$set' => ['verified' => true]]);
                     $PUID = $codes[0]->PUID;
     

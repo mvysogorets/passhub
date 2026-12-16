@@ -136,6 +136,12 @@
                     return;
                 }
                 document.querySelector("#code6_error").innerText = result.status;
+                if (result.status.includes('request a new')) {
+                    const link = document.createElement('a');
+                    link.href = 'index.php';
+                    link.textContent = 'Request a new code';
+                    document.querySelector("#code6_error").append('. ', link);
+                }
                 document.querySelector("#code6_error").style.display = 'block';
             })
             .catch(err => {

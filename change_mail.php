@@ -68,7 +68,8 @@ function change_mail_proxy($mng)
     if (isset($req->host)) {
         $hostname = str_replace("passhub", "PassHub", $req->host);
     }
-    $cta = "<p> Your 6-digit mail verification code is</p><p><b>". $result['code6'] . "</b></p>";
+    $cta = "<p> Your 6-digit mail verification code is</p><p><b>". $result['code6'] . "</b></p>"
+    . "<p>The code is valid for " . ceil(Puid::codeTTL() / 60) . " minutes.</p>";
 
     $body = $cta . 
 
