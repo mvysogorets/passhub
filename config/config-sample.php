@@ -175,6 +175,10 @@ define('MAIL_DOMAIN', "yourcompany.com domain2.com ");
 // 
 // define('MAIL_DOMAIN', "any");
 
+// E-mail verification code: lifetime in seconds and number of attempts to enter it
+define('EMAIL_CODE_TTL', 10*60);
+define('EMAIL_CODE_MAX_ATTEMPTS', 3);
+
 // Sharing invitation expiration timeout, default 48 hours (anonymous accounts only)
 define('SHARING_CODE_TTL', 48*60*60);
 
