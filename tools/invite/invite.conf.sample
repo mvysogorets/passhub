@@ -1,0 +1,20 @@
+# Settings for invite.sh which are not in the web site config.php.
+# Copy to /etc/passhub/invite.conf and edit.
+# It is read by bash: no spaces around "=", values in single quotes.
+
+# PassHub host name, without "https://", used in the invitation text
+SERVER_NAME='passhub.yourcompany.com'
+
+# "actor" in the audit log, defaults to cli:<unix user>
+#ACTOR='admin@yourcompany.com'
+
+# Optional overrides of what is taken from config.php. If you put a password
+# here, keep this file outside the web server document root and chmod 600.
+#MONGODB_URI='mongodb://localhost'
+#DB_NAME='passhub'
+#SMTP_URL='smtps://smtp.example.com:465'
+#SMTP_USER='noreply@yourcompany.com'
+#SMTP_PASSWORD='change-me'
+#MAIL_FROM='noreply@yourcompany.com'
+# defaults to the directory of config.php
+#TEMPLATE_DIR='/var/www/passhub/config'
