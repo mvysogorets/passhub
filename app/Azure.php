@@ -20,7 +20,7 @@ class Azure
 {
 
     public static function Authenticate() {
-        Utils::err(AZURE);
+        // Utils::err(AZURE);
         
         $url = 'https://login.microsoftonline.com/' . AZURE['directory_tenant_id'] . '/oauth2/v2.0/authorize?' . http_build_query([
             'client_id' => AZURE['application_client_id'],
