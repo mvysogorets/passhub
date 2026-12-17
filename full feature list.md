@@ -1,60 +1,61 @@
 # Passhub password manager
 
-## Full featire list
+## Full feature list
 
 ### Strong multifactor authentication and client-side encryption
 
-Using WWPass technology, with true 256-bit AES encryption
+Uses WWPass technology with true 256-bit AES encryption.
 
 
-### Type of records:
+### Types of records
 
- - login/passwords with optional:
-      - OTP
+ - logins/passwords with optional:
+      - OTP (one-time passwords)
       - second URL
+      - wildcards in the URLs (*.example.com)
       - random password generator
+  
  - bank cards
  - addresses
  - files
-      - View files in-place, no need to download
+      - View files in place, with no need to download
  - notes
+ - passkeys
 
-All records have a "notes" field for arbitrary comments 
+All records have a "notes" field for arbitrary comments.
 
 ### History
 
- - full record history is implemented
+ - Full record history is kept
 
-### Filesystem-like records structure
+### Filesystem-like record structure
 
-With folders and sub-folders for easy navigation and sharing. 
+With folders and sub-folders for easy navigation and sharing.
 
-### Fine-grained sharing capabiilities
+### Fine-grained sharing capabilities
 
-Any top-level folder ("safe") can be shared with unlimited number of users, each user is assigned an owner/editor/read-only acccess rights
+Any top-level folder ("safe") can be shared with an unlimited number of users. Each user is assigned owner, editor, or read-only access rights.
 
-### Search 
+### Search
 
-Search in record titles, usernames, URLs, notes and any fileds but passwords. Search over all records or limit to specific record types (cards/files)
+Search in record titles, usernames, URLs, notes, and any fields except passwords. Search over all records or limit the search to specific record types (cards/files).
 
-### Import passwods
+### Import passwords
 
  - Browsers:
    - Chrome/Edge
    - Safari
    - Firefox
-   - 
  - Password managers
-   - LastPass 
-   - Keepass
+   - LastPass
+   - KeePass
    - Bitwarden
    - Keeper Security
    - 1Password
-   
 
 ### Export
- - Keepass
-  
+ - KeePass
+
 
 ### Browser extensions
 
@@ -63,24 +64,24 @@ Search in record titles, usernames, URLs, notes and any fileds but passwords. Se
 - Firefox
 - Safari
 
-Web Form autofill for usernames, passwords, OTP codes, bank card data and addresses
+Web form autofill for usernames, passwords, OTP codes, bank card data and addresses
 
 
 
 ## PassHub for Business
 
-All basic features plus Integration
+All basic features, plus integration
 
-### User managements
+### User management
  - local
- - Active Directpry (LDAPS)
- - Azure EntraID
+ - Active Directory (LDAPS)
+ - Azure Entra ID
  - Google Workspace
   
 ### Audit
  - local
- - Crowdstrike
+ - CrowdStrike
  - Sentinel
   
-### Cloud or Self-hosted
+### Cloud or self-hosted
 
