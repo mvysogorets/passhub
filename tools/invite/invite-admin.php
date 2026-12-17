@@ -22,22 +22,21 @@ function fail(string $message, int $code = 1): void
 }
 
 $usage = <<<EOF
-Usage: php invite.php [options] email host root
+Usage: php invite-admin.php [options] email host root
 
   email              address to invite
   host               site host name, <subdomain>.<domain>; settings are read
                      from <root>/config/<host>.config.php
   root               web site directory with vendor/ and config/
 
-  --admin            invite as site administrator
   --company=ID       company id, 24 hex digits
   --actor=NAME       "actor" in the audit log, default: configurator
 
   Example: 
-  php invite.php --admin x.y@example.com yoursite.passhub.com /var/www/passhub.com
+  php invite-admin.php x.y@example.com yoursite.passhub.com /var/www/passhub.com
 EOF;
 
-$options = getopt('h', ['help', 'admin', 'company:', 'actor:'], $first);
+$options = getopt('h', ['help', 'company:', 'actor:'], $first);
 $args = array_slice($argv, $first);
 
 if (isset($options['h']) || isset($options['help']) || count($args) !== 3) {
@@ -55,7 +54,6 @@ $company = $options['company'] ?? null;
 if ($company !== null && !(strlen($company) == 24 && ctype_xdigit($company))) {
     fail('Error: company id must be 24 hex digits');
 }
-$asAdmin = isset($options['admin']);
 $actor = $options['actor'] ?? 'configurator';
 
 // --- site config and libraries ----------------------------------------------
@@ -184,12 +182,9 @@ try {
         fail("already used: $email", 3);
     }
 
-    $invitation = ['email' => $email];
+    $invitation = ['email' => $email, 'admin' => true];
     if ($company !== null) {
         $invitation['company'] = $company;
-    }
-    if ($asAdmin) {
-        $invitation['admin'] = true;
     }
     $mng->mail_invitations->insertOne($invitation);
 
@@ -208,7 +203,7 @@ try {
     // also forwards the record to CrowdStrike / Sentinel if configured
     \PassHub\Utils::audit_log($mng, [
         'actor' => $actor,
-        'operation' => $asAdmin ? 'inviteAdmin' : 'invite',
+        'operation' => 'inviteAdmin',
         'user' => $email,
     ]);
 } catch (\Throwable $e) {
