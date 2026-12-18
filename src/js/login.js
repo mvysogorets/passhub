@@ -1,5 +1,6 @@
 // import $ from 'jquery';
 import * as WWPass from 'wwpass-frontend';
+import { detectIncognito } from 'detectincognitojs';
 
 let urlBase = window.location.href;
 urlBase = `${urlBase.substring(0, urlBase.lastIndexOf('/'))}/`;
@@ -36,42 +37,29 @@ const isAndroid = navigator.userAgent.match(/Android/i) ||
 
 const mobileDevice = isIOS || isAndroid;
 
-function isSafariPrivateMode() {
-  const isSafari = navigator.userAgent.match(/Version\/([0-9\._]+).*Safari/);
-
-  if (!isSafari || !isIOS) {
+async function isSafariPrivateMode() {
+  // Only iOS Safari is checked. Other iOS browsers have no "Version/x" in the user agent
+  if (!isIOS || !navigator.userAgent.match(/Version\/[0-9._]+.*Safari/)) {
     return false;
   }
-  const version = parseInt(isSafari[1], 10);
-  if (version >= 11) {
-    try {
-      window.openDatabase(null, null, null, null);
-      return false;
-    } catch (_) {
-      return true;
-    }
-  } else if (version === 10) {
-    if (localStorage.length) {
-      return false;
-    }
-    try {
-      localStorage.test = 1;
-      localStorage.removeItem('test');
-      return false;
-    } catch (_) {
-      return true;
-    }
+  try {
+    const { isPrivate } = await detectIncognito();
+    return isPrivate;
+  } catch (_) {
+    return false; // detection failed, do not block the user
   }
-  return false;
 }
 
-if (isSafariPrivateMode()) {
-  if (window.location.href.includes("debug")) {
-    alert('Safari private mode detected')
+isSafariPrivateMode().then((isPrivate) => {
+  if (!isPrivate) {
+    return;
+  }
+  if (window.location.href.includes('debug')) {
+    alert('Safari private mode detected');
   } else {
     window.location.href = 'error_page.php?js=SafariPrivateMode';
   }
-}
+});
 
 if (!navigator.userAgent.match(/electron/)) {
   if ((window.location.protocol !== 'https:')
